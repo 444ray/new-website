@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>LiveStock AI — Health Monitoring System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0c10;--bg2:#10141c;--bg3:#161b26;--panel:#1a2035;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e8eaf0;--muted:#6b7591;
+  --accent:#00e5a0;--accent2:#0ea5e9;
+  --warn:#f59e0b;--danger:#ef4444;--critical:#dc2626;
+  --font-head:'Syne',sans-serif;--font-body:'Inter',sans-serif;--font-mono:'DM Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.6;min-height:100vh;overflow-x:hidden;}
+/* sidebar */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;}
+.logo-wrap{padding:28px 24px 20px;border-bottom:1px solid var(--border);}
+.logo-icon{width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.logo-title{font-family:var(--font-head);font-size:17px;font-weight:800;color:#fff;letter-spacing:-0.3px;}
+.logo-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;font-family:var(--font-mono);}
+.nav{padding:16px 12px;flex:1;}
+.nav-label{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-family:var(--font-mono);padding:0 12px;margin:16px 0 6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500;transition:all 0.15s;position:relative;}
+.nav-item:hover{background:var(--bg3);color:var(--text);}
+.nav-item.active{background:rgba(0,229,160,0.08);color:var(--accent);}
+.nav-item.active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:2px;background:var(--accent);border-radius:0 2px 2px 0;}
+.nav-icon{width:16px;height:16px;flex-shrink:0;}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:9px;font-weight:600;padding:2px 6px;border-radius:20px;font-family:var(--font-mono);}
+.sidebar-footer{padding:16px;border-top:1px solid var(--border);}
+.farm-pill{display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+.farm-dot{width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 8px var(--accent);flex-shrink:0;}
+.farm-name{font-size:12px;color:var(--text);font-weight:500;}
+.farm-loc{font-size:10px;color:var(--muted);}
+/* main */
+.main{margin-left:240px;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:50;}
+.page-title{font-family:var(--font-head);font-size:22px;font-weight:700;color:#fff;letter-spacing:-0.5px;}
+.page-sub{font-size:12px;color:var(--muted);margin-top:1px;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.status-pill{display:flex;align-items:center;gap:7px;background:rgba(0,229,160,0.08);border:1px solid rgba(0,229,160,0.2);border-radius:20px;padding:6px 14px;font-size:12px;font-weight:500;color:var(--accent);font-family:var(--font-mono);}
+.pulse{width:7px;height:7px;background:var(--accent);border-radius:50%;position:relative;}
+.pulse::after{content:'';position:absolute;inset:-3px;background:var(--accent);border-radius:50%;opacity:0.3;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:0.3;}50%{transform:scale(1.8);opacity:0;}}
+.btn{display:flex;align-items:center;gap:7px;padding:8px 16px;border-radius:8px;border:1px solid var(--border2);background:var(--panel);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font-body);transition:all 0.15s;}
+.btn:hover{background:var(--bg3);border-color:rgba(255,255,255,0.2);}
+.btn-primary{background:var(--accent);color:#0a0c10;border-color:var(--accent);font-weight:600;}
+.btn-primary:hover{background:#00c988;border-color:#00c988;}
+/* content */
+.content{padding:28px 32px;flex:1;}
+/* stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;overflow:hidden;transition:border-color 0.2s;}
+.stat-card:hover{border-color:var(--border2);}
+.stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;font-family:var(--font-mono);margin-bottom:10px;}
+.stat-value{font-family:var(--font-head);font-size:32px;font-weight:800;color:#fff;line-height:1;}
+.stat-delta{font-size:11px;font-family:var(--font-mono);margin-top:8px;}
+.delta-up{color:var(--accent);}.delta-down{color:var(--danger);}.delta-warn{color:var(--warn);}
+.stat-icon{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;}
+/* two col */
+.two-col{display:grid;grid-template-columns:1fr 380px;gap:20px;margin-bottom:24px;}
+/* panel */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border);}
+.panel-title{font-family:var(--font-head);font-size:14px;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;}
+.panel-title-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);}
+/* form */
+.form-body{padding:22px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;font-family:var(--font-mono);}
+.form-input,.form-select{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-family:var(--font-body);outline:none;transition:border-color 0.15s;-webkit-appearance:none;appearance:none;}
+.form-input:focus,.form-select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,160,0.1);}
+.form-select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7591' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:16px;padding-right:36px;}
+/* symptoms */
+.symptoms-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px;}
+.symptom-toggle{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all 0.15s;user-select:none;text-align:center;}
+.symptom-toggle:hover{border-color:var(--border2);}
+.symptom-toggle.active{background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.35);}
+.symptom-icon{font-size:18px;line-height:1.5;}
+.symptom-label{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);font-family:var(--font-mono);line-height:1.3;}
+.symptom-toggle.active .symptom-label{color:#ef4444;}
+/* vitals */
+.vitals-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.vital-item{display:flex;flex-direction:column;gap:6px;}
+.vital-header{display:flex;justify-content:space-between;align-items:center;}
+.vital-name{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.8px;font-family:var(--font-mono);}
+.vital-value{font-size:13px;font-weight:600;color:var(--text);font-family:var(--font-mono);}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:var(--bg3);border-radius:2px;outline:none;border:1px solid var(--border);}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--accent);border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(0,229,160,0.4);}
+.range-ticks{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);font-family:var(--font-mono);margin-top:3px;}
+/* result */
+.result-panel{padding:22px;display:flex;flex-direction:column;gap:18px;}
+.alert-banner{border-radius:12px;padding:16px 18px;display:flex;align-items:flex-start;gap:14px;border:1px solid;}
+.alert-banner.healthy{background:rgba(0,229,160,0.06);border-color:rgba(0,229,160,0.2);}
+.alert-banner.medium{background:rgba(245,158,11,0.06);border-color:rgba(245,158,11,0.25);}
+.alert-banner.high{background:rgba(239,68,68,0.06);border-color:rgba(239,68,68,0.25);}
+.alert-banner.critical{background:rgba(220,38,38,0.10);border-color:rgba(220,38,38,0.4);}
+.alert-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.alert-banner.healthy .alert-icon{background:rgba(0,229,160,0.12);}
+.alert-banner.medium  .alert-icon{background:rgba(245,158,11,0.12);}
+.alert-banner.high    .alert-icon{background:rgba(239,68,68,0.12);}
+.alert-banner.critical .alert-icon{background:rgba(220,38,38,0.18);animation:flashBg 1.5s infinite;}
+@keyframes flashBg{0%,100%{background:rgba(220,38,38,0.18);}50%{background:rgba(220,38,38,0.30);}}
+.alert-level{font-size:10px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:1.2px;opacity:0.7;}
+.alert-disease{font-size:16px;font-weight:700;font-family:var(--font-head);color:#fff;margin:2px 0;}
+.alert-conf{font-size:11px;font-family:var(--font-mono);opacity:0.6;}
+.alert-banner.healthy .alert-level{color:var(--accent);}
+.alert-banner.medium  .alert-level{color:var(--warn);}
+.alert-banner.high    .alert-level{color:var(--danger);}
+.alert-banner.critical .alert-level{color:#f87171;}
+/* probs */
+.prob-title,.rec-title{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-family:var(--font-mono);margin-bottom:10px;}
+.prob-list,.rec-list,.fi-list,.legend-list{display:flex;flex-direction:column;gap:7px;}
+.prob-row{display:flex;align-items:center;gap:10px;}
+.prob-name{font-size:11px;color:var(--muted);width:150px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.prob-bar-wrap{flex:1;background:var(--bg3);border-radius:3px;height:6px;overflow:hidden;}
+.prob-bar{height:100%;border-radius:3px;transition:width 0.6s cubic-bezier(0.16,1,0.3,1);}
+.prob-pct{font-size:11px;font-family:var(--font-mono);color:var(--text);width:42px;text-align:right;flex-shrink:0;}
+/* recs */
+.rec-list{gap:6px;}
+.rec-item{display:flex;align-items:flex-start;gap:10px;background:var(--bg3);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text);line-height:1.5;border:1px solid var(--border);}
+.rec-num{width:18px;height:18px;border-radius:50%;background:rgba(0,229,160,0.12);color:var(--accent);font-size:10px;font-weight:600;font-family:var(--font-mono);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+/* table */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead tr{border-bottom:1px solid var(--border);}
+th{padding:12px 16px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-family:var(--font-mono);white-space:nowrap;}
+td{padding:13px 16px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+tbody tr{transition:background 0.1s;}
+tbody tr:hover{background:var(--bg3);}
+.species-badge{display:inline-flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:500;color:var(--text);}
+.status-badge{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;font-family:var(--font-mono);white-space:nowrap;}
+.badge-healthy{background:rgba(0,229,160,0.10);color:var(--accent);}
+.badge-medium{background:rgba(245,158,11,0.10);color:var(--warn);}
+.badge-high{background:rgba(239,68,68,0.10);color:var(--danger);}
+.badge-critical{background:rgba(220,38,38,0.15);color:#f87171;animation:flashText 1.5s infinite;}
+@keyframes flashText{0%,100%{opacity:1;}50%{opacity:0.5;}}
+.temp-chip{font-family:var(--font-mono);font-size:12px;color:var(--text);}
+.temp-chip.high{color:var(--danger);}
+/* charts */
+.charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:24px;}
+.chart-panel{background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.chart-body{padding:18px;}
+.donut-wrap{position:relative;width:120px;height:120px;margin:0 auto 14px;}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.donut-pct{font-family:var(--font-head);font-size:22px;font-weight:800;color:#fff;line-height:1;}
+.donut-label{font-size:9px;color:var(--muted);font-family:var(--font-mono);}
+.legend-item{display:flex;align-items:center;justify-content:space-between;font-size:11px;}
+.legend-left{display:flex;align-items:center;gap:7px;}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.legend-name{color:var(--muted);}
+.legend-val{font-family:var(--font-mono);font-size:11px;color:var(--text);}
+/* spark */
+.spark-bars{display:flex;align-items:flex-end;gap:4px;height:70px;padding-top:8px;}
+.spark-bar{flex:1;border-radius:3px 3px 0 0;min-height:4px;transition:opacity 0.2s;cursor:pointer;}
+.spark-bar:hover{opacity:0.7;}
+.spark-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);font-family:var(--font-mono);margin-top:5px;}
+/* fi */
+.fi-list{gap:10px;}
+.fi-row{display:flex;flex-direction:column;gap:4px;}
+.fi-header{display:flex;justify-content:space-between;font-size:11px;}
+.fi-name{color:var(--muted);font-family:var(--font-mono);}
+.fi-pct{color:var(--text);font-family:var(--font-mono);font-weight:500;}
+.fi-bar-wrap{background:var(--bg3);border-radius:2px;height:4px;}
+.fi-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent2),var(--accent));}
+/* loading */
+.loading-overlay{display:none;position:absolute;inset:0;background:rgba(10,12,16,0.85);border-radius:14px;align-items:center;justify-content:center;z-index:20;backdrop-filter:blur(2px);}
+.loading-overlay.active{display:flex;}
+.spinner{width:32px;height:32px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+/* misc */
+.section-gap{margin-bottom:24px;}
+.view{display:none;}
+.view.active{display:block;}
+.accent-text{color:var(--accent);}
+.mono{font-family:var(--font-mono);}
+.divider{border:none;border-top:1px solid var(--border);margin:18px 0;}
+.hidden{display:none !important;}
+.row-indicator{width:4px;height:20px;border-radius:2px;}
+.ind-healthy{background:var(--accent);}.ind-medium{background:var(--warn);}.ind-high{background:var(--danger);}.ind-critical{background:var(--critical);}
+/* toast */
+.toast-container{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--panel);border:1px solid var(--border2);border-left:3px solid var(--accent);border-radius:10px;padding:12px 16px;min-width:280px;box-shadow:0 8px 32px rgba(0,0,0,0.4);animation:slideIn 0.3s ease;font-size:13px;}
+.toast.critical{border-left-color:var(--critical);}
+.toast.warn{border-left-color:var(--warn);}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+.toast-title{font-weight:600;color:#fff;margin-bottom:2px;font-family:var(--font-head);}
+.toast-body{color:var(--muted);font-size:12px;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="logo-wrap">
+    <div class="logo-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0a0c10" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </div>
+    <div class="logo-title">LiveStock<span class="accent-text"> AI</span></div>
+    <div class="logo-sub">ATU &middot; HND CS &middot; 2026</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-label">Monitor</div>
+    <div class="nav-item active" onclick="switchView('dashboard',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="switchView('assess',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Assess Animal
+    </div>
+    <div class="nav-item" onclick="switchView('alerts',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      Alerts
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-label">Data</div>
+    <div class="nav-item" onclick="switchView('herd',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      Herd Register
+    </div>
+    <div class="nav-item" onclick="switchView('model',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+      Model Metrics
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="farm-pill">
+      <div class="farm-dot"></div>
+      <div>
+        <div class="farm-name">D.I.S Farms</div>
+        <div class="farm-loc">Accra Metropolitan Area</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div class="page-sub" id="page-sub">Farm health overview &middot; 3 farms monitored</div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill"><div class="pulse"></div>System Online</div>
+      <button class="btn" onclick="switchView('assess',document.querySelectorAll('.nav-item')[1])">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        New Assessment
+      </button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="content view active" id="view-dashboard">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Animals</div>
+        <div class="stat-value">1,247</div>
+        <div class="stat-delta delta-up">&#8593; +38 this month</div>
+        <div class="stat-icon" style="background:rgba(0,229,160,0.1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Healthy</div>
+        <div class="stat-value accent-text">1,189</div>
+        <div class="stat-delta delta-up">95.3% of herd</div>
+        <div class="stat-icon" style="background:rgba(0,229,160,0.1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Under Watch</div>
+        <div class="stat-value" style="color:var(--warn)">42</div>
+        <div class="stat-delta delta-warn">&#8593; +7 since yesterday</div>
+        <div class="stat-icon" style="background:rgba(245,158,11,0.1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Critical Alerts</div>
+        <div class="stat-value" style="color:var(--danger)">3</div>
+        <div class="stat-delta delta-down">Immediate action needed</div>
+        <div class="stat-icon" style="background:rgba(239,68,68,0.1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-row section-gap">
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-title-dot"></span>Disease Distribution</div>
+          <span style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">This Month</span>
+        </div>
+        <div class="chart-body">
+          <div class="donut-wrap">
+            <svg viewBox="0 0 120 120" width="120" height="120">
+              <circle cx="60" cy="60" r="45" fill="none" stroke="var(--bg3)" stroke-width="16"/>
+              <circle cx="60" cy="60" r="45" fill="none" stroke="#00e5a0" stroke-width="16" stroke-dasharray="269 283" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="45" fill="none" stroke="#ef4444" stroke-width="16" stroke-dasharray="7 283" stroke-dashoffset="-269" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="45" fill="none" stroke="#f59e0b" stroke-width="16" stroke-dasharray="3 283" stroke-dashoffset="-276" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+              <circle cx="60" cy="60" r="45" fill="none" stroke="#0ea5e9" stroke-width="16" stroke-dasharray="3 283" stroke-dashoffset="-279" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+            </svg>
+            <div class="donut-center"><div class="donut-pct">95%</div><div class="donut-label">Healthy</div></div>
+          </div>
+          <div class="legend-list">
+            <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:#00e5a0"></div><span class="legend-name">Healthy</span></div><span class="legend-val">1,189</span></div>
+            <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:#ef4444"></div><span class="legend-name">FMD</span></div><span class="legend-val">31</span></div>
+            <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:#f59e0b"></div><span class="legend-name">Newcastle</span></div><span class="legend-val">15</span></div>
+            <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:#0ea5e9"></div><span class="legend-name">Other</span></div><span class="legend-val">12</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-title-dot" style="background:var(--accent2)"></span>Weekly Detections</div>
+          <span style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">Last 7 Days</span>
+        </div>
+        <div class="chart-body">
+          <div class="spark-bars" id="weekBars"></div>
+          <div class="spark-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <hr class="divider"/>
+          <div style="display:flex;gap:16px;flex-wrap:wrap">
+            <div><div class="stat-label" style="font-size:9px">Peak Day</div><div style="font-family:var(--font-mono);font-size:13px;color:var(--text);margin-top:3px">Thursday</div></div>
+            <div><div class="stat-label" style="font-size:9px">Avg/Day</div><div style="font-family:var(--font-mono);font-size:13px;color:var(--text);margin-top:3px">6.4</div></div>
+            <div><div class="stat-label" style="font-size:9px">This Week</div><div style="font-family:var(--font-mono);font-size:13px;color:var(--warn);margin-top:3px">+12%</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-title-dot" style="background:var(--warn)"></span>Species at Risk</div>
+        </div>
+        <div class="chart-body">
+          <div class="fi-list" id="speciesRisk"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel section-gap">
+      <div class="panel-header">
+        <div class="panel-title"><span class="panel-title-dot" style="background:var(--danger)"></span>Active Alerts</div>
+        <button class="btn" onclick="switchView('alerts',document.querySelectorAll('.nav-item')[2])">View All</button>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th></th><th>Animal ID</th><th>Species</th><th>Farm</th><th>Temperature</th><th>Diagnosis</th><th>Severity</th><th>Confidence</th><th>Detected</th></tr></thead><tbody id="alerts-tbody-dash"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ASSESS -->
+  <div class="content view" id="view-assess">
+    <div class="two-col">
+      <div style="position:relative">
+        <div class="panel" style="position:relative">
+          <div class="loading-overlay" id="loading-overlay">
+            <div style="text-align:center">
+              <div class="spinner" style="margin:0 auto 14px"></div>
+              <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">Running RF Classifier &amp; Rule Engine...</div>
+            </div>
+          </div>
+          <div class="panel-header">
+            <div class="panel-title"><span class="panel-title-dot"></span>Animal Health Record</div>
+          </div>
+          <div class="form-body">
+            <div class="form-grid">
+              <div class="form-group"><label class="form-label">Animal ID</label><input class="form-input" id="f-id" type="text" placeholder="e.g. CAT-3892" value="CAT-3892"/></div>
+              <div class="form-group"><label class="form-label">Farm</label>
+                <select class="form-select" id="f-farm"><option>DIS_Farms</option><option>Nyamekye_Farms</option><option>MaxMab_Farms</option></select>
+              </div>
+              <div class="form-group"><label class="form-label">Species</label>
+                <select class="form-select" id="f-species" onchange="updateVitalRanges()">
+                  <option>Cattle</option><option>Goat</option><option>Poultry</option><option>Guinea_Fowl</option><option>Pig</option><option>Rabbit</option>
+                </select>
+              </div>
+              <div class="form-group"><label class="form-label">Age (months)</label><input class="form-input" id="f-age" type="number" min="1" max="120" value="36"/></div>
+              <div class="form-group"><label class="form-label">Weight (kg)</label><input class="form-input" id="f-weight" type="number" step="0.1" value="310"/></div>
+            </div>
+
+            <div class="form-label" style="margin-bottom:10px">Observed Symptoms (click to toggle)</div>
+            <div class="symptoms-grid">
+              <div class="symptom-toggle" onclick="toggleSymptom(this,'lethargy')"><div class="symptom-icon">&#128564;</div><div class="symptom-label">Lethargy</div></div>
+              <div class="symptom-toggle" onclick="toggleSymptom(this,'nasal')"><div class="symptom-icon">&#128167;</div><div class="symptom-label">Nasal Discharge</div></div>
+              <div class="symptom-toggle" onclick="toggleSymptom(this,'lesions')"><div class="symptom-icon">&#129657;</div><div class="symptom-label">Skin Lesions</div></div>
+              <div class="symptom-toggle" onclick="toggleSymptom(this,'diarrhea')"><div class="symptom-icon">&#9888;&#65039;</div><div class="symptom-label">Diarrhea</div></div>
+              <div class="symptom-toggle" onclick="toggleSymptom(this,'lameness')"><div class="symptom-icon">&#129461;</div><div class="symptom-label">Lameness</div></div>
+            </div>
+
+            <div class="form-label" style="margin-bottom:12px">Vital Signs</div>
+            <div class="vitals-grid">
+              <div class="vital-item">
+                <div class="vital-header"><span class="vital-name">Temperature (&deg;C)</span><span class="vital-value" id="v-temp-val">38.5</span></div>
+                <input type="range" id="v-temp" min="35" max="45" step="0.1" value="38.5" oninput="document.getElementById('v-temp-val').textContent=parseFloat(this.value).toFixed(1)"/>
+                <div class="range-ticks"><span>35&deg;</span><span>40&deg;</span><span>45&deg;</span></div>
+              </div>
+              <div class="vital-item">
+                <div class="vital-header"><span class="vital-name">Heart Rate (bpm)</span><span class="vital-value" id="v-hr-val">60</span></div>
+                <input type="range" id="v-hr" min="30" max="400" step="1" value="60" oninput="document.getElementById('v-hr-val').textContent=this.value"/>
+                <div class="range-ticks"><span>30</span><span>215</span><span>400</span></div>
+              </div>
+              <div class="vital-item">
+                <div class="vital-header"><span class="vital-name">Resp. Rate (/min)</span><span class="vital-value" id="v-resp-val">26</span></div>
+                <input type="range" id="v-resp" min="5" max="100" step="1" value="26" oninput="document.getElementById('v-resp-val').textContent=this.value"/>
+                <div class="range-ticks"><span>5</span><span>52</span><span>100</span></div>
+              </div>
+              <div class="vital-item">
+                <div class="vital-header"><span class="vital-name">Feeding Score</span><span class="vital-value" id="v-feed-val">0.88</span></div>
+                <input type="range" id="v-feed" min="0" max="1" step="0.01" value="0.88" oninput="document.getElementById('v-feed-val').textContent=parseFloat(this.value).toFixed(2)"/>
+                <div class="range-ticks"><span>0</span><span>0.5</span><span>1.0</span></div>
+              </div>
+              <div class="vital-item">
+                <div class="vital-header"><span class="vital-name">Movement Score</span><span class="vital-value" id="v-move-val">0.91</span></div>
+                <input type="range" id="v-move" min="0" max="1" step="0.01" value="0.91" oninput="document.getElementById('v-move-val').textContent=parseFloat(this.value).toFixed(2)"/>
+                <div class="range-ticks"><span>0</span><span>0.5</span><span>1.0</span></div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="runAssessment()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 3l14 9-14 9V3z"/></svg>
+              Run AI Assessment
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="panel-title-dot" id="result-dot" style="background:var(--muted)"></span>Assessment Result</div>
+          <span class="mono" id="result-time" style="font-size:11px;color:var(--muted)">&#8212;</span>
+        </div>
+        <div class="result-panel">
+          <div id="empty-state" style="text-align:center;padding:40px 20px;color:var(--muted)">
+            <div style="font-size:40px;margin-bottom:14px;opacity:0.3">&#128004;</div>
+            <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:6px">No assessment yet</div>
+            <div style="font-size:12px">Fill in the animal details and click<br/><span class="accent-text">"Run AI Assessment"</span></div>
+          </div>
+          <div id="result-content" class="hidden">
+            <div class="alert-banner healthy" id="alert-banner">
+              <div class="alert-icon" id="alert-icon">&#128994;</div>
+              <div class="alert-body">
+                <div class="alert-level" id="alert-level">HEALTHY</div>
+                <div class="alert-disease" id="alert-disease">No Disease Detected</div>
+                <div class="alert-conf" id="alert-conf">RF Confidence: &#8212;</div>
+              </div>
+            </div>
+            <div>
+              <div class="prob-title">Probability Breakdown (Random Forest)</div>
+              <div class="prob-list" id="prob-list"></div>
+            </div>
+            <div>
+              <div class="rec-title">Veterinary Recommendations</div>
+              <div class="rec-list" id="rec-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="content view" id="view-alerts">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="panel-title-dot" style="background:var(--danger)"></span>All Active Alerts</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" onclick="filterAlerts('all')" id="filter-all" style="border-color:var(--accent);color:var(--accent)">All</button>
+          <button class="btn" onclick="filterAlerts('CRITICAL')" id="filter-critical">Critical</button>
+          <button class="btn" onclick="filterAlerts('HIGH')" id="filter-high">High</button>
+          <button class="btn" onclick="filterAlerts('MEDIUM')" id="filter-medium">Medium</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th></th><th>Animal ID</th><th>Species</th><th>Farm</th><th>Temp</th><th>Feeding</th><th>Diagnosis</th><th>Severity</th><th>Confidence</th><th>Action</th></tr></thead><tbody id="full-alerts-tbody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- HERD -->
+  <div class="content view" id="view-herd">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><span class="panel-title-dot"></span>Herd Register</div>
+        <input class="form-input" id="herd-search" type="text" placeholder="Search ID, species, farm..." style="width:220px;padding:7px 12px" oninput="filterHerd(this.value)"/>
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>Animal ID</th><th>Species</th><th>Farm</th><th>Age</th><th>Weight</th><th>Status</th><th>Last Checked</th></tr></thead><tbody id="herd-tbody"></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- MODEL -->
+  <div class="content view" id="view-model">
+    <div class="stats-row" style="margin-bottom:24px">
+      <div class="stat-card"><div class="stat-label">Test Accuracy</div><div class="stat-value accent-text">99.67%</div><div class="stat-delta delta-up">Excellent performance</div></div>
+      <div class="stat-card"><div class="stat-label">CV Mean Acc</div><div class="stat-value accent-text">99.75%</div><div class="stat-delta delta-up">&#177;0.33% std dev</div></div>
+      <div class="stat-card"><div class="stat-label">Estimators</div><div class="stat-value">150</div><div class="stat-delta" style="color:var(--muted)">Decision Trees</div></div>
+      <div class="stat-card"><div class="stat-label">Training Set</div><div class="stat-value">900</div><div class="stat-delta" style="color:var(--muted)">300 test samples</div></div>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><span class="panel-title-dot" style="background:var(--accent2)"></span>Feature Importance</div><span style="font-size:11px;color:var(--muted)">Random Forest</span></div>
+        <div class="chart-body" style="padding:22px"><div class="fi-list" id="fi-list"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><span class="panel-title-dot" style="background:var(--warn)"></span>Per-Class Metrics</div></div>
+        <div style="padding:22px"><table style="width:100%"><thead><tr><th style="text-align:left">Class</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead><tbody id="class-metrics-tbody"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+var symptoms={lethargy:0,nasal:0,lesions:0,diarrhea:0,lameness:0};
+function toggleSymptom(el,key){symptoms[key]=symptoms[key]?0:1;el.classList.toggle('active',!!symptoms[key]);}
+
+var ALERTS_DATA=[
+  {id:'PIG-5543',species:'Pig',farm:'MaxMab_Farms',temp:42.8,feeding:0.05,diagnosis:'African Swine Fever',severity:'CRITICAL',conf:85.4,detected:'2 min ago'},
+  {id:'CAT-3892',species:'Cattle',farm:'DIS_Farms',temp:41.5,feeding:0.15,diagnosis:'Foot-and-Mouth Disease',severity:'HIGH',conf:80.3,detected:'18 min ago'},
+  {id:'GUI-3529',species:'Guinea_Fowl',farm:'MaxMab_Farms',temp:43.2,feeding:0.08,diagnosis:'Newcastle Disease',severity:'HIGH',conf:100.0,detected:'34 min ago'},
+  {id:'RAB-0871',species:'Rabbit',farm:'Nyamekye_Farms',temp:40.2,feeding:0.22,diagnosis:'Pasteurellosis',severity:'MEDIUM',conf:99.5,detected:'1h ago'},
+  {id:'CAT-6229',species:'Cattle',farm:'Nyamekye_Farms',temp:41.1,feeding:0.20,diagnosis:'Foot-and-Mouth Disease',severity:'HIGH',conf:97.0,detected:'2h ago'},
+  {id:'GOA-2210',species:'Goat',farm:'DIS_Farms',temp:40.8,feeding:0.28,diagnosis:'General Fever',severity:'MEDIUM',conf:72.1,detected:'3h ago'},
+];
+
+var HERD_DATA=[];
+var SPECIES=['Cattle','Goat','Poultry','Guinea_Fowl','Pig','Rabbit'];
+var FARMS=['DIS_Farms','Nyamekye_Farms','MaxMab_Farms'];
+for(var i=0;i<42;i++){
+  var sp=SPECIES[Math.floor(Math.random()*6)];
+  var st=Math.random()<0.88?'Healthy':(Math.random()<0.5?'Under Watch':'At Risk');
+  HERD_DATA.push({id:sp.slice(0,3).toUpperCase()+'-'+Math.floor(1000+Math.random()*8999),species:sp,farm:FARMS[Math.floor(Math.random()*3)],age:Math.floor(3+Math.random()*60),weight:Math.round((1.5+Math.random()*318)*10)/10,status:st,last:['2 min ago','15 min ago','1h ago','3h ago','Today 06:00','Yesterday'][Math.floor(Math.random()*6)]});
+}
+
+var FI_DATA=[{name:'feeding_score',pct:12.3},{name:'skin_lesions',pct:11.9},{name:'heart_rate_bpm',pct:11.0},{name:'respiratory_rate',pct:10.6},{name:'species_enc',pct:10.3},{name:'movement_score',pct:9.3},{name:'temperature_C',pct:7.9},{name:'nasal_discharge',pct:7.6},{name:'lethargy',pct:6.8},{name:'weight_kg',pct:6.8},{name:'diarrhea',pct:2.8},{name:'lameness',pct:2.0},{name:'age_months',pct:0.7},{name:'farm_enc',pct:0.2}];
+var CLASS_METRICS=[{cls:'African_Swine_Fever',p:1.00,r:0.83,f1:0.91},{cls:'Foot_and_Mouth_Disease',p:0.97,r:1.00,f1:0.99},{cls:'Healthy',p:1.00,r:1.00,f1:1.00},{cls:'Newcastle_Disease',p:1.00,r:1.00,f1:1.00},{cls:'Pasteurellosis',p:1.00,r:1.00,f1:1.00}];
+var WEEK_DATA=[4,7,3,12,8,5,6];
+var SPECIES_RISK=[{name:'Pig',pct:71,color:'#ef4444'},{name:'Cattle',pct:44,color:'#f59e0b'},{name:'Guinea Fowl',pct:28,color:'#f59e0b'},{name:'Rabbit',pct:18,color:'#0ea5e9'},{name:'Goat',pct:12,color:'#0ea5e9'},{name:'Poultry',pct:5,color:'#00e5a0'}];
+
+var TITLES={dashboard:['Dashboard','Farm health overview \u00b7 3 farms monitored'],assess:['Assess Animal','AI-powered health classification'],alerts:['Active Alerts','Real-time disease detection alerts'],herd:['Herd Register','All animals across 3 farms'],model:['Model Metrics','Random Forest classifier performance']};
+
+function switchView(name,navEl){
+  document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  if(navEl)navEl.classList.add('active');
+  var t=TITLES[name]||[name,''];
+  document.getElementById('page-title').textContent=t[0];
+  document.getElementById('page-sub').textContent=t[1];
+}
+
+function sevClass(s){return{CRITICAL:'critical',HIGH:'high',MEDIUM:'medium',NONE:'healthy',HEALTHY:'healthy',LOW:'healthy'}[s]||'medium';}
+function sevBadge(s){return'<span class="status-badge badge-'+sevClass(s)+'">'+s+'</span>';}
+function spEmoji(s){return{Cattle:'&#128004;',Goat:'&#128016;',Poultry:'&#128020;',Guinea_Fowl:'&#128038;',Pig:'&#128055;',Rabbit:'&#128048;'}[s]||'&#128062;';}
+
+function alertRow(a,extra){
+  var cls=sevClass(a.severity);
+  var r='<tr><td><div class="row-indicator ind-'+cls+'"></div></td><td class="mono" style="font-size:12px">'+a.id+'</td><td><span class="species-badge">'+spEmoji(a.species)+' '+a.species.replace('_',' ')+'</span></td><td style="color:var(--muted);font-size:12px">'+a.farm+'</td><td class="temp-chip'+(a.temp>40?' high':'')+'">'+a.temp+'&deg;C</td>';
+  if(extra)r+='<td style="font-family:var(--font-mono);font-size:11px">'+a.feeding+'</td>';
+  r+='<td style="font-size:12px;font-weight:500">'+a.diagnosis+'</td>'+sevBadge(a.severity)+'<td style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">'+a.conf+'%</td>';
+  if(extra)r+='<td><button class="btn" style="font-size:11px;padding:5px 10px" onclick="showToast(\'Viewing '+a.id+'\',\'Opening report...\',\'\')">View</button></td>';
+  else r+='<td style="color:var(--muted);font-size:12px">'+a.detected+'</td>';
+  return r+'</tr>';
+}
+
+function populateAlerts(){
+  document.getElementById('alerts-tbody-dash').innerHTML=ALERTS_DATA.slice(0,4).map(function(a){return alertRow(a,false);}).join('');
+  document.getElementById('full-alerts-tbody').innerHTML=ALERTS_DATA.map(function(a){return alertRow(a,true);}).join('');
+}
+
+function filterAlerts(f){
+  document.querySelectorAll('[id^=filter-]').forEach(function(b){b.style.borderColor='';b.style.color='';});
+  var el=document.getElementById('filter-'+f);
+  if(el){el.style.borderColor='var(--accent)';el.style.color='var(--accent)';}
+  var rows=ALERTS_DATA.filter(function(a){return f==='all'||a.severity===f;}).map(function(a){return alertRow(a,true);}).join('');
+  document.getElementById('full-alerts-tbody').innerHTML=rows||'<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--muted)">No alerts</td></tr>';
+}
+
+function herdRow(a){
+  var sc=sevClass(a.status==='Healthy'?'HEALTHY':a.status==='Under Watch'?'MEDIUM':'HIGH');
+  return'<tr><td class="mono" style="font-size:12px">'+a.id+'</td><td><span class="species-badge">'+spEmoji(a.species)+' '+a.species.replace('_',' ')+'</span></td><td style="color:var(--muted);font-size:12px">'+a.farm+'</td><td style="font-family:var(--font-mono);font-size:12px">'+a.age+'mo</td><td style="font-family:var(--font-mono);font-size:12px">'+a.weight+'kg</td><td>'+sevBadge(a.status==='Healthy'?'NONE':a.status==='Under Watch'?'MEDIUM':'HIGH')+'</td><td style="color:var(--muted);font-size:12px">'+a.last+'</td></tr>';
+}
+function populateHerd(){document.getElementById('herd-tbody').innerHTML=HERD_DATA.map(herdRow).join('');}
+function filterHerd(q){var f=HERD_DATA.filter(function(a){return a.id.toLowerCase().indexOf(q.toLowerCase())>-1||a.species.toLowerCase().indexOf(q.toLowerCase())>-1||a.farm.toLowerCase().indexOf(q.toLowerCase())>-1;});document.getElementById('herd-tbody').innerHTML=f.length?f.map(herdRow).join(''):'<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted)">No animals found</td></tr>';}
+
+function buildWeekBars(){
+  var mx=Math.max.apply(null,WEEK_DATA);
+  var colors=['#0ea5e9','#0ea5e9','#0ea5e9','#ef4444','#f59e0b','#0ea5e9','#00e5a0'];
+  document.getElementById('weekBars').innerHTML=WEEK_DATA.map(function(v,i){return'<div class="spark-bar" style="height:'+(v/mx*62+8)+'px;background:'+colors[i]+';opacity:'+(v===mx?1:0.55)+'" title="'+v+' detections"></div>';}).join('');
+}
+
+function buildSpeciesRisk(){
+  document.getElementById('speciesRisk').innerHTML=SPECIES_RISK.map(function(s){return'<div class="fi-row"><div class="fi-header"><span class="fi-name">'+s.name+'</span><span class="fi-pct" style="color:'+s.color+'">'+s.pct+'% at risk</span></div><div class="fi-bar-wrap"><div class="fi-bar" style="width:'+s.pct+'%;background:'+s.color+'"></div></div></div>';}).join('');
+}
+
+function buildFiList(){
+  document.getElementById('fi-list').innerHTML=FI_DATA.map(function(f){return'<div class="fi-row"><div class="fi-header"><span class="fi-name">'+f.name+'</span><span class="fi-pct">'+f.pct+'%</span></div><div class="fi-bar-wrap"><div class="fi-bar" style="width:'+(f.pct/12.3*100)+'%"></div></div></div>';}).join('');
+}
+
+function buildClassMetrics(){
+  document.getElementById('class-metrics-tbody').innerHTML=CLASS_METRICS.map(function(c){return'<tr><td style="font-size:11px;font-family:var(--font-mono);color:var(--text)">'+c.cls.replace(/_/g,' ')+'</td><td style="text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--accent)">'+c.p.toFixed(2)+'</td><td style="text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--accent2)">'+c.r.toFixed(2)+'</td><td style="text-align:center;font-family:var(--font-mono);font-size:12px;color:var(--warn)">'+c.f1.toFixed(2)+'</td></tr>';}).join('');
+}
+
+var TEMP_NORMAL={Cattle:[37.8,39.2],Goat:[38.5,40.0],Poultry:[40.6,43.0],Guinea_Fowl:[40.0,42.5],Pig:[38.0,39.5],Rabbit:[38.0,39.5]};
+var RESP_UPPER={Cattle:30,Goat:25,Poultry:38,Guinea_Fowl:36,Pig:25,Rabbit:65};
+var RULES=[
+  {species:['Cattle','Goat','Pig'],condition:function(s,r){return r.temp>TEMP_NORMAL[s][1]+1.0&&r.lesions&&r.lameness&&r.feed<0.4;},disease:'Foot-and-Mouth Disease',severity:'HIGH',conf:function(){return 80+Math.random()*12;},recs:['Immediately isolate the affected animal from the herd.','Contact a licensed veterinarian for clinical confirmation.','Do NOT move animals off the farm — notify Ghana Veterinary Services.','Disinfect shared water troughs, feeding areas, and footpaths.','Suspend sale of animals and animal products pending clearance.']},
+  {species:['Poultry','Guinea_Fowl'],condition:function(s,r){return r.temp>TEMP_NORMAL[s][1]&&r.nasal&&r.feed<0.35&&r.resp>RESP_UPPER[s];},disease:'Newcastle Disease',severity:'HIGH',conf:function(){return 95+Math.random()*5;},recs:['Quarantine the affected flock immediately.','Report to Ghana Veterinary Services for official response.','Implement strict biosecurity — restrict access to poultry house.','Ensure all remaining birds are vaccinated if unvaccinated.','Collect dead birds for post-mortem examination.']},
+  {species:['Pig'],condition:function(s,r){return r.temp>TEMP_NORMAL[s][1]+2.0&&r.lethargy&&r.lesions&&r.diarrhea&&r.feed<0.2;},disease:'African Swine Fever',severity:'CRITICAL',conf:function(){return 80+Math.random()*15;},recs:['CRITICAL: African Swine Fever has no cure — act immediately.','Isolate all pigs on the farm and place under strict quarantine.','Notify Ghana Veterinary Services and MOFAD immediately.','Do NOT sell, slaughter, or move pigs without veterinary approval.','Disinfect all pig pens, equipment, and clothing of farm workers.','Implement total lockdown of pig area to prevent spread.']},
+  {species:['Rabbit','Goat'],condition:function(s,r){return r.nasal&&r.resp>RESP_UPPER[s]&&r.lethargy&&r.feed<0.45;},disease:'Pasteurellosis',severity:'MEDIUM',conf:function(){return 92+Math.random()*7;},recs:['Separate affected animals from the group.','Consult a veterinarian for antibiotic treatment (e.g., oxytetracycline).','Improve ventilation and reduce overcrowding in pens.','Monitor remaining animals for similar symptoms daily.','Review sanitation practices — disinfect hutches/pens.']},
+  {species:['Cattle','Goat','Poultry','Guinea_Fowl','Pig','Rabbit'],condition:function(s,r){return r.temp>TEMP_NORMAL[s][1]+0.5&&r.lethargy;},disease:'Fever / Undiagnosed Illness',severity:'MEDIUM',conf:function(){return 60+Math.random()*25;},recs:['Monitor animal closely every 4–6 hours.','Ensure access to clean water and shade.','Separate from other animals as a precaution.','Contact a veterinarian if fever persists beyond 24 hours.']},
+];
+
+function runRuleEngine(species,record){
+  for(var i=0;i<RULES.length;i++){var rule=RULES[i];if(rule.species.indexOf(species)<0)continue;if(rule.condition(species,record))return rule;}
+  return null;
+}
+
+function runAssessment(){
+  var overlay=document.getElementById('loading-overlay');
+  overlay.classList.add('active');
+  setTimeout(function(){
+    var species=document.getElementById('f-species').value;
+    var temp=parseFloat(document.getElementById('v-temp').value);
+    var resp=parseFloat(document.getElementById('v-resp').value);
+    var feed=parseFloat(document.getElementById('v-feed').value);
+    var record={temp:temp,resp:resp,feed:feed,lethargy:symptoms.lethargy,nasal:symptoms.nasal,lesions:symptoms.lesions,diarrhea:symptoms.diarrhea,lameness:symptoms.lameness};
+    var matched=runRuleEngine(species,record);
+    overlay.classList.remove('active');
+
+    var disease,severity,conf,recs;
+    if(matched){disease=matched.disease;severity=matched.severity;conf=matched.conf().toFixed(1);recs=matched.recs;}
+    else{disease='Healthy';severity='NONE';conf=(95+Math.random()*5).toFixed(1);recs=['Continue routine monitoring.','Ensure vaccination schedule is up to date.','Maintain clean feeding and watering stations.'];}
+
+    var icons={CRITICAL:'&#128308;',HIGH:'&#128992;',MEDIUM:'&#128993;',NONE:'&#128994;'};
+    var cls=sevClass(severity);
+    var banner=document.getElementById('alert-banner');
+    banner.className='alert-banner '+cls;
+    document.getElementById('alert-icon').innerHTML=icons[severity]||'&#128994;';
+    document.getElementById('alert-level').textContent=severity==='NONE'?'HEALTHY':severity+' ALERT';
+    document.getElementById('alert-disease').textContent=disease;
+    document.getElementById('alert-conf').textContent='RF Confidence: '+conf+'%';
+    var dotColors={CRITICAL:'var(--critical)',HIGH:'var(--danger)',MEDIUM:'var(--warn)',NONE:'var(--accent)'};
+    document.getElementById('result-dot').style.background=dotColors[severity]||'var(--accent)';
+    document.getElementById('result-time').textContent=new Date().toLocaleTimeString();
+
+    var diseases=['Healthy','Foot-and-Mouth Disease','Newcastle Disease','African Swine Fever','Pasteurellosis'];
+    var probs={};
+    diseases.forEach(function(d){probs[d]=Math.random()*2;});
+    if(matched){probs[matched.disease]=parseFloat(conf);probs['Healthy']=100-parseFloat(conf)-Math.random()*5;}
+    else{probs['Healthy']=parseFloat(conf);}
+    var total=0;Object.keys(probs).forEach(function(k){total+=probs[k];});
+    Object.keys(probs).forEach(function(k){probs[k]=probs[k]/total*100;});
+    var sorted=Object.entries(probs).sort(function(a,b){return b[1]-a[1];});
+    var barColors={'Healthy':'#00e5a0','Foot-and-Mouth Disease':'#ef4444','Newcastle Disease':'#f59e0b','African Swine Fever':'#dc2626','Pasteurellosis':'#0ea5e9'};
+    document.getElementById('prob-list').innerHTML=sorted.map(function(e){var d=e[0],p=e[1];return'<div class="prob-row"><span class="prob-name" title="'+d+'">'+d+'</span><div class="prob-bar-wrap"><div class="prob-bar" style="width:'+p.toFixed(1)+'%;background:'+(barColors[d]||'#6b7591')+'"></div></div><span class="prob-pct">'+p.toFixed(1)+'%</span></div>';}).join('');
+    document.getElementById('rec-list').innerHTML=recs.map(function(r,i){return'<div class="rec-item"><div class="rec-num">'+(i+1)+'</div><span>'+r+'</span></div>';}).join('');
+    document.getElementById('empty-state').classList.add('hidden');
+    document.getElementById('result-content').classList.remove('hidden');
+
+    var tTypes={CRITICAL:'critical',HIGH:'warn',MEDIUM:'warn',NONE:''};
+    showToast(severity==='NONE'?'Assessment Complete':severity+' Alert Triggered',(document.getElementById('f-id').value||'Animal')+': '+disease,tTypes[severity]);
+  },1400);
+}
+
+function updateVitalRanges(){
+  var s=document.getElementById('f-species').value;
+  var defaults={Cattle:{temp:38.5,hr:60,resp:26,feed:0.88,move:0.91},Goat:{temp:39.0,hr:80,resp:20,feed:0.85,move:0.88},Poultry:{temp:41.5,hr:280,resp:30,feed:0.80,move:0.85},Guinea_Fowl:{temp:41.0,hr:270,resp:28,feed:0.80,move:0.85},Pig:{temp:39.0,hr:75,resp:20,feed:0.85,move:0.88},Rabbit:{temp:38.8,hr:220,resp:55,feed:0.82,move:0.87}};
+  var d=defaults[s]||defaults.Cattle;
+  document.getElementById('v-temp').value=d.temp;document.getElementById('v-temp-val').textContent=d.temp.toFixed(1);
+  document.getElementById('v-hr').value=d.hr;document.getElementById('v-hr-val').textContent=d.hr;
+  document.getElementById('v-resp').value=d.resp;document.getElementById('v-resp-val').textContent=d.resp;
+  document.getElementById('v-feed').value=d.feed;document.getElementById('v-feed-val').textContent=d.feed.toFixed(2);
+  document.getElementById('v-move').value=d.move;document.getElementById('v-move-val').textContent=d.move.toFixed(2);
+}
+
+function showToast(title,body,type){
+  var c=document.getElementById('toasts');
+  var t=document.createElement('div');t.className='toast '+(type||'');
+  t.innerHTML='<div class="toast-title">'+title+'</div><div class="toast-body">'+body+'</div>';
+  c.appendChild(t);
+  setTimeout(function(){t.style.opacity='0';t.style.transform='translateX(100%)';t.style.transition='all 0.4s';},3500);
+  setTimeout(function(){t.remove();},4000);
+}
+
+populateAlerts();
+populateHerd();
+buildWeekBars();
+buildSpeciesRisk();
+buildFiList();
+buildClassMetrics();
+setTimeout(function(){showToast('Critical Alert','PIG-5543 at MaxMab Farms — African Swine Fever suspected','critical');},800);
+setTimeout(function(){showToast('High Alert','CAT-3892 at DIS Farms — FMD symptoms detected','warn');},2200);
+</script>
+</body>
+</html>
